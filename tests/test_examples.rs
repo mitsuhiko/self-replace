@@ -219,6 +219,47 @@ fn test_self_replace() {
     assert!(scratchspace.path().read_dir().unwrap().next().is_none());
 }
 
+// this behavior only exists on mac
+#[cfg(unix)]
+#[test]
+fn test_self_replace_symlink_unix() {
+    let scratchspace = tempfile::tempdir().unwrap();
+    let workspace = scratchspace.path().join("workspace");
+    fs::create_dir_all(&workspace).unwrap();
+
+    let built_exe = compile_example("replaces-itself");
+    let built_hello = compile_example("hello");
+
+    let exe = get_executable(&built_exe, &workspace); // the real executable
+    let hello = get_executable(&built_hello, &workspace);
+
+    // create a relative symlink
+    let symed = scratchspace.path().join("bin").join("symlink");
+    fs::create_dir_all(symed.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(
+        Path::new("../workspace").join(exe.file_name().unwrap()),
+        &symed,
+    )
+    .unwrap();
+
+    run(RunOptions {
+        path: &symed,
+        force_exit: false,
+        scratchspace: scratchspace.path(),
+        expected_output: "Next time I run, I am the hello executable",
+    });
+
+    assert!(exe.is_file());
+    assert!(symed.is_symlink());
+    assert!(hello.is_file());
+    run(RunOptions {
+        path: &symed,
+        force_exit: false,
+        scratchspace: scratchspace.path(),
+        expected_output: "Hello World!",
+    });
+}
+
 #[test]
 fn test_self_replace_force_exit() {
     let scratchspace = tempfile::tempdir().unwrap();

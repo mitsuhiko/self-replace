@@ -13,7 +13,7 @@ pub fn self_delete(exe: &Path) -> Result<(), io::Error> {
 pub fn self_replace(new_executable: &Path) -> Result<(), io::Error> {
     let mut exe = env::current_exe()?;
     if fs::symlink_metadata(&exe).map_or(false, |x| x.file_type().is_symlink()) {
-        exe = fs::read_link(exe)?;
+        exe = exe.canonicalize()?;
     }
     let old_permissions = exe.metadata()?.permissions();
 
