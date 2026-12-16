@@ -2,7 +2,8 @@ use std::env::consts::EXE_EXTENSION;
 
 fn main() {
     let exe = std::env::current_exe().unwrap();
-    let new_executable = std::fs::read_link(exe.clone())
+    let new_executable = exe
+        .canonicalize()
         .unwrap_or(exe)
         .with_file_name("hello")
         .with_extension(EXE_EXTENSION);
